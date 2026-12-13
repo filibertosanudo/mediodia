@@ -66,8 +66,8 @@ mensaje de WhatsApp para agendar la visita técnica.
   se mueven con la trayectoria real del sol en Hermosillo.
 - **Agenda tu visita técnica.** Nombre, WhatsApp, colonia, día y turno. Abre
   WhatsApp con el mensaje escrito: el recibo, la tarifa, los paneles (y si los
-  eligió la persona o eran los recomendados) y el precio. La solicitud también
-  se guarda en el navegador, lista para el panel del instalador.
+  eligió la persona o eran los recomendados) y el precio. La visita llega al
+  panel del instalador, y la confirmación lleva un enlace para verla ahí.
 - **Recibos antes y después, proceso en cinco pasos y preguntas frecuentes**
   sobre el calor, el polvo, los apagones, el granizo y el trámite con CFE.
 - **Imagen para compartir** por WhatsApp con la misma pregunta del inicio,
@@ -76,6 +76,49 @@ mensaje de WhatsApp para agendar la visita técnica.
   `aria-pressed`, las respuestas se anuncian con `aria-live`, el foco se ve en
   fondo claro y oscuro, y se respeta "reducir movimiento". Revisado con axe en
   computadora y celular, sin problemas.
+
+## Panel del instalador
+
+En `/panel` está lo que ve la empresa. Las visitas que se agendan en el sitio
+llegan solas, con el recibo, la tarifa y los paneles que eligió cada cliente.
+
+<p align="center">
+  <img src="docs/capturas/panel-hoy.jpg" alt="Hoy: cifras, pendientes y trámites con CFE" width="70%">
+  <img src="docs/capturas/movil-panel-detalle.jpg" alt="El detalle de un cliente en el celular" width="24%">
+</p>
+
+<details>
+<summary>Más pantallas del panel</summary>
+<p align="center">
+  <img src="docs/capturas/panel-clientes.jpg" alt="Los clientes por etapa" width="70%">
+  <img src="docs/capturas/panel-cfe.jpg" alt="El trámite con CFE paso por paso" width="70%">
+</p>
+</details>
+
+- **Hoy.** Visitas de la semana, propuestas por cerrar y cuánto dinero hay en
+  juego, lo vendido en 30 días y las casas que ya generan. Abajo, lo que toca
+  hoy y mañana (las propuestas sin respuesta y lo atrasado, primero), los
+  trámites con CFE con su avance y de dónde llegan los clientes: la
+  calculadora del sitio se mide contra WhatsApp, recomendaciones y anuncios.
+- **Clientes por etapa:** visita técnica, propuesta enviada, firmó,
+  instalación y trámite con CFE; aparte, los que ya generan y los que no
+  siguieron, con el motivo. En el celular se ve una etapa a la vez; al buscar,
+  todas las que tengan resultados.
+- **El detalle de cada cliente** con su cálculo (recibo, paneles, precio y
+  retorno) y el **siguiente paso**: un botón para avanzarlo y un mensaje de
+  WhatsApp ya escrito para ese momento (confirmar la visita, mandar la
+  propuesta, dar seguimiento, avisar la fecha de instalación, contar cómo va
+  CFE, pedir una recomendación).
+- **El trámite con CFE paso por paso:** solicitud ingresada, inspección y
+  medidor bidireccional, cada uno con su fecha. Si un paso lleva más de 15
+  días, el panel avisa que toca llamar. Con el medidor cambiado, el cliente
+  pasa solo a "generando".
+- Notas por cliente, el motivo de quien no siguió y un enlace con `#id` para
+  abrir a cualquiera desde el resumen o desde el sitio.
+
+En la demo los datos viven en el navegador de quien la prueba (no hay
+servidor): cada quien mueve su propia copia, las fechas de muestra se recorren
+para que "mañana" siga siendo mañana, y "Reiniciar demo" vuelve al principio.
 
 ## Los cálculos
 
@@ -86,6 +129,7 @@ Todo está en `lib/`, sin dependencias:
 | `lib/tarifa.ts` | Tarifas 1F y DAC, consumo mes a mes, generación por kWp en Hermosillo, medición neta, precio, retorno y financiamiento |
 | `lib/sol.ts` | Posición del sol en Hermosillo a cualquier hora y día, y hacia dónde cae una sombra |
 | `lib/techo.ts` | Acomodo de los paneles en la losa, pasillo entre filas, sombra del tinaco y de cada panel |
+| `lib/panel/` | Clientes de muestra, etapas, trámite con CFE y el almacén del panel |
 
 Las cuotas de CFE, la curva de consumo y el precio por panel son
 aproximados: sirven para dar un orden de magnitud honesto, no sustituyen la

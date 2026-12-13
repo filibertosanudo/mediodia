@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
 import { useCalculo } from "@/components/Calculo";
 import { diaDeLaSemana, fechaLarga, hoyEnHermosillo, semanaCorta, sumarDias } from "@/lib/fechas";
@@ -112,13 +113,24 @@ export default function Visita() {
               escribimos al {telefonoBonito(enviada.telefono)} para confirmar la visita del{" "}
               <strong>{fechaLarga(enviada.dia)}</strong> en la {enviada.turno}.
             </p>
-            <button
-              type="button"
-              onClick={() => setEnviada(null)}
-              className="mt-6 min-h-11 font-semibold underline decoration-2 underline-offset-4"
-            >
-              Cambiar la fecha
-            </button>
+            <p className="mt-5 border-t-2 border-tinta pt-4 text-[15px] leading-relaxed">
+              Esto es una demo: tu visita ya llegó al panel del instalador, con tu recibo y tus paneles.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-6">
+              <Link
+                href={`/panel/clientes#${enviada.id}`}
+                className="inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4"
+              >
+                Verla en el panel del instalador
+              </Link>
+              <button
+                type="button"
+                onClick={() => setEnviada(null)}
+                className="min-h-11 font-semibold underline decoration-2 underline-offset-4"
+              >
+                Cambiar la fecha
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={enviar} noValidate className="space-y-6">

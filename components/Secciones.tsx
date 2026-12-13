@@ -300,7 +300,11 @@ export function Pie() {
           para enseñar lo que se le puede construir a un instalador solar.{" "}
           <a href={negocio.codigoFuente} className="font-semibold text-tinta underline underline-offset-4">
             Ver el código
-          </a>
+          </a>{" "}
+          o{" "}
+          <Link href="/panel" className="font-semibold text-tinta underline underline-offset-4">
+            entrar al panel del instalador
+          </Link>
           .
         </p>
       </div>
