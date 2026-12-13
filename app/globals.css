@@ -117,3 +117,16 @@ details > summary {
 details > summary::-webkit-details-marker {
   display: none;
 }
+
+/* El paso en curso del seguimiento late despacio. */
+@keyframes latido {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.55);
+    opacity: 0.6;
+  }
+}

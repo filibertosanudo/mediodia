@@ -68,6 +68,8 @@ export default function Detalle({ c, hoy }: { c: Cliente; hoy: string }) {
         recuperacion={ret.recuperacion}
       />
 
+      {c.etapa !== "perdido" && <EnlaceSeguimiento c={c} nombre={nombre} />}
+
       {(c.etapa === "cfe" || c.etapa === "generando") && <TramiteCfe c={c} hoy={hoy} />}
 
       <CambiarEtapa c={c} />
@@ -238,6 +240,39 @@ function SiguientePaso({
           className={`${boton} hover:bg-sol-claro`}
         >
           {etiquetaMensaje} por WhatsApp
+        </a>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * El enlace donde el cliente ve en qué va, para que deje de preguntar por
+ * WhatsApp cuándo viene CFE.
+ */
+function EnlaceSeguimiento({ c, nombre }: { c: Cliente; nombre: string }) {
+  const ruta = `/seguimiento/${c.id}`;
+  const mandar = () => {
+    const mensaje = `Hola ${nombre}, aquí puedes ver en qué va tu instalación, paso a paso. Se actualiza sola cada vez que avanzamos: ${window.location.origin}${ruta}${firma()}`;
+    window.open(whatsappA(c.telefono, mensaje), "_blank", "noopener");
+  };
+  return (
+    <section className="mt-4 rounded-md border-2 border-dashed border-tinta/40 p-5">
+      <h3 className="font-semibold">Seguimiento para {nombre}</h3>
+      <p className="mt-1 text-[15px] leading-relaxed text-tinta-suave">
+        Una página con sus pasos, qué sigue y cuánto tarda CFE. Cambia sola cuando avanzas aquí.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <button type="button" onClick={mandar} className={`${boton} hover:bg-sol-claro`}>
+          Mandarle el enlace
+        </button>
+        <a
+          href={ruta}
+          target="_blank"
+          rel="noopener"
+          className={`${boton} border-transparent underline underline-offset-4`}
+        >
+          Verla como {nombre}
         </a>
       </div>
     </section>

@@ -123,6 +123,12 @@ export default function Visita() {
               >
                 Verla en el panel del instalador
               </Link>
+              <Link
+                href={`/seguimiento/${enviada.id}`}
+                className="inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4"
+              >
+                Cómo la vas a seguir tú
+              </Link>
               <button
                 type="button"
                 onClick={() => setEnviada(null)}

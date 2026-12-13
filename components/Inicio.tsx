@@ -112,6 +112,29 @@ export default function Inicio() {
               Agendar visita técnica gratis
             </a>
           </div>
+
+          <ul className="mt-8 grid max-w-xl gap-x-6 gap-y-2.5 text-[15px] sm:grid-cols-2">
+            {[
+              "Visita técnica sin costo ni compromiso",
+              "Nosotros hacemos el trámite con CFE",
+              "25 años de garantía en los paneles",
+              "Ves en qué va tu instalación desde el celular",
+            ].map((t) => (
+              <li key={t} className="flex gap-2.5">
+                <svg
+                  viewBox="0 0 16 16"
+                  aria-hidden
+                  className="mt-0.5 size-4 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                >
+                  <path d="m3.5 8.5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {t}
+              </li>
+            ))}
+          </ul>
         </div>
 
         <TuAnio />

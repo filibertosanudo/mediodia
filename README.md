@@ -79,6 +79,9 @@ mensaje de WhatsApp para agendar la visita técnica.
   WhatsApp con el mensaje escrito: el recibo, la tarifa, los paneles (y si los
   eligió la persona o eran los recomendados) y el precio. La visita llega al
   panel del instalador, y la confirmación lleva un enlace para verla ahí.
+- **Razones para confiar junto al cálculo:** visita sin costo, el trámite con
+  CFE lo hace la empresa, 25 años de garantía en los paneles y el seguimiento
+  desde el celular.
 - **Recibos antes y después, proceso en cinco pasos y preguntas frecuentes**
   sobre el calor, el polvo, los apagones, el granizo y el trámite con CFE.
 - **Imagen para compartir** por WhatsApp con la misma pregunta del inicio,
@@ -124,6 +127,14 @@ llegan solas, con el recibo, la tarifa y los paneles que eligió cada cliente.
   medidor bidireccional, cada uno con su fecha. Si un paso lleva más de 15
   días, el panel avisa que toca llamar. Con el medidor cambiado, el cliente
   pasa solo a "generando".
+- **Seguimiento para el cliente** en `/seguimiento/<id>`. El instalador se lo
+  manda por WhatsApp desde la ficha y el cliente ve sus siete pasos (visita,
+  propuesta, firma, instalación, solicitud, inspección y medidor), qué sigue,
+  cuánto suele tardar CFE y, si ya pasó de lo normal, que la empresa ya está
+  llamando. La pregunta que más llega por WhatsApp, "¿y ya cuándo cambian el
+  medidor?", se contesta sola. Con el medidor puesto, la página cuenta lo que
+  llevan sus paneles hoy (sube mientras hay sol) y lo que ya no le pagó a CFE,
+  y le pide recomendar la calculadora a quien pague mucho de luz.
 - Notas por cliente, el motivo de quien no siguió y un enlace con `#id` para
   abrir a cualquiera desde el resumen o desde el sitio.
 
