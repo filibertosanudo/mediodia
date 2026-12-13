@@ -1,0 +1,110 @@
+# Mediodía · sitio para un instalador de paneles solares
+
+Sitio de una empresa de paneles solares de Hermosillo. **Mediodía es un cliente
+ficticio**, igual que sus instalaciones y recibos: el sitio se hizo como pieza de
+portafolio, para enseñar lo que se le puede construir a un instalador real.
+
+Hecho por [Filiberto Sañudo](https://github.com/filibertosanudo). Es el cuarto
+sistema de la serie por giro de negocio, después de
+[Marea](https://github.com/filibertosanudo/marea-restaurant) (restaurantes),
+[Voltio](https://github.com/filibertosanudo/voltio) (talleres de reparación) y
+[Lindero](https://github.com/filibertosanudo/inmobilaria) (inmobiliarias).
+
+<p align="center">
+  <img src="docs/capturas/inicio.jpg" alt="El inicio: la pregunta y el recibo escrito en grande" width="70%">
+  <img src="docs/capturas/movil-inicio.jpg" alt="El inicio en el celular" width="24%">
+</p>
+
+<details>
+<summary>Más pantallas</summary>
+<p align="center">
+  <img src="docs/capturas/propuesta.jpg" alt="La propuesta: paneles, precio, retorno y financiamiento" width="70%">
+  <img src="docs/capturas/techo.jpg" alt="Los paneles sobre la losa, con las sombras" width="70%">
+  <img src="docs/capturas/movil-techo.jpg" alt="El techo en el celular" width="24%">
+  <img src="docs/capturas/instalaciones.jpg" alt="Recibos antes y después" width="70%">
+  <img src="docs/capturas/visita.jpg" alt="El formulario para agendar la visita técnica" width="70%">
+  <img src="docs/capturas/movil-enviada.jpg" alt="La visita agendada, en el celular" width="24%">
+  <img src="docs/capturas/compartir.png" alt="La imagen que aparece al compartir el enlace" width="70%">
+</p>
+</details>
+
+## La idea
+
+Quien busca paneles solares tiene una sola pregunta: *¿me conviene?* Y la
+única pista que tiene es su recibo de CFE. El sitio empieza por ahí: el inicio
+es la pregunta **"¿Cuánto pagaste de luz en julio y agosto?"** con la cifra
+escrita en grande, y la respuesta cambia mientras se escribe. Cada sección de
+abajo responde la siguiente duda, y al final todo lo calculado viaja en el
+mensaje de WhatsApp para agendar la visita técnica.
+
+## Qué tiene
+
+- **Del recibo a la propuesta en un minuto.** Con el total del recibo de julio
+  y agosto y la tarifa (1F o DAC) se estiman los seis recibos del año, cuántos
+  paneles hacen falta para pagar el mínimo, cuánto cuestan instalados, en
+  cuánto tiempo se pagan solos y lo que quedaría cada bimestre con paneles.
+- **La tarifa real de Hermosillo.** Escalones de verano (mayo a octubre) y de
+  invierno de la 1F, el mínimo de 25 kWh que CFE cobra siempre, la tarifa DAC
+  con su cargo fijo, y un medidor de qué tan cerca está la casa del límite
+  de 2,500 kWh al mes que la manda a DAC.
+- **Medición neta.** Lo que los paneles generan de más en primavera se queda
+  como saldo y se usa en el verano, como lo hace CFE. Se simulan dos años y se
+  toma el segundo, para que el saldo llegue al invierno como en la vida real.
+- **Cuántos paneles, a tu gusto.** Un deslizador cambia la cantidad; el precio,
+  el ahorro, el retorno y la gráfica se recalculan. Con menos paneles se ahorra
+  menos pero se pagan más rápido, y el sitio lo dice tal cual.
+- **Lo que ahorras contra lo que pagaste.** Gráfica de 25 años con el punto en
+  que el ahorro alcanza el precio, con tooltip por año y una tabla para quien
+  no ve la gráfica.
+- **A meses.** Mensualidad a 12–60 meses contra lo que se deja de pagar de luz,
+  con la diferencia explicada sin maquillar.
+- **Así quedarían en tu techo.** La losa vista desde arriba con los paneles
+  acomodados: mirando al sur, inclinados 20°, con el pasillo entre filas que
+  evita que se tapen en diciembre, y sin poner paneles donde el tinaco les hace
+  sombra en invierno. Se cambian las medidas, hacia dónde mira la fachada, la
+  esquina del tinaco (tocándola en el dibujo) y la época y hora, y las sombras
+  se mueven con la trayectoria real del sol en Hermosillo.
+- **Agenda tu visita técnica.** Nombre, WhatsApp, colonia, día y turno. Abre
+  WhatsApp con el mensaje escrito: el recibo, la tarifa, los paneles (y si los
+  eligió la persona o eran los recomendados) y el precio. La solicitud también
+  se guarda en el navegador, lista para el panel del instalador.
+- **Recibos antes y después, proceso en cinco pasos y preguntas frecuentes**
+  sobre el calor, el polvo, los apagones, el granizo y el trámite con CFE.
+- **Imagen para compartir** por WhatsApp con la misma pregunta del inicio,
+  ícono, `robots.txt` y `sitemap.xml`.
+- **Accesible:** cada control tiene nombre, los botones de opción usan
+  `aria-pressed`, las respuestas se anuncian con `aria-live`, el foco se ve en
+  fondo claro y oscuro, y se respeta "reducir movimiento". Revisado con axe en
+  computadora y celular, sin problemas.
+
+## Los cálculos
+
+Todo está en `lib/`, sin dependencias:
+
+| Archivo | Qué hace |
+| --- | --- |
+| `lib/tarifa.ts` | Tarifas 1F y DAC, consumo mes a mes, generación por kWp en Hermosillo, medición neta, precio, retorno y financiamiento |
+| `lib/sol.ts` | Posición del sol en Hermosillo a cualquier hora y día, y hacia dónde cae una sombra |
+| `lib/techo.ts` | Acomodo de los paneles en la losa, pasillo entre filas, sombra del tinaco y de cada panel |
+
+Las cuotas de CFE, la curva de consumo y el precio por panel son
+aproximados: sirven para dar un orden de magnitud honesto, no sustituyen la
+visita técnica. Un instalador real cambia sus precios en `precioSistema` y sus
+datos en `lib/negocio.ts`.
+
+## Diseño
+
+El amarillo de un letrero de obra al sol de las dos de la tarde y el azul casi
+negro de un panel. Las cifras van en Big Shoulders, una condensada de letrero;
+el texto, en Atkinson Hyperlegible Next, hecha para leerse fácil. El verde se
+reserva para el recibo con paneles y el rojo para la advertencia de DAC.
+
+## Correr el proyecto
+
+```bash
+npm install
+npm run dev
+```
+
+Next.js 16 (App Router), React 19 y Tailwind CSS 4. No necesita base de datos
+ni llaves: se publica tal cual en Vercel.
