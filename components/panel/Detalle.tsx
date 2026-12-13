@@ -4,9 +4,21 @@ import { useId, useState } from "react";
 import { aniosYMeses } from "@/components/Inicio";
 import { EtiquetaEtapa, firma, primerNombre, telefonoBonito, whatsappA } from "@/components/panel/comun";
 import { diasEntre, fechaLarga, fechaRelativa, sumarDias } from "@/lib/fechas";
-import { agregarNota, marcarHito, moverEtapa, programarInstalacion } from "@/lib/panel/almacen";
 import {
+  agregarNota,
+  marcarHito,
+  marcarLimpieza,
+  moverEtapa,
+  programarInstalacion,
+  registrarRecibo,
+  usePanel,
+} from "@/lib/panel/almacen";
+import {
+  bimestreDelRecibo,
+  BONO_RECOMENDACION,
   enMinuscula,
+  proximaLimpieza,
+  recomendados,
   ETAPAS,
   HORARIO_VISITA,
   NOMBRE_ORIGEN,
@@ -14,7 +26,7 @@ import {
   type Cliente,
   type Etapa,
 } from "@/lib/panel/datos";
-import { PANEL, pesos, pesosRedondos, retorno, simular } from "@/lib/tarifa";
+import { BIMESTRES, PANEL, pesos, pesosRedondos, retorno, simular } from "@/lib/tarifa";
 
 const boton =
   "inline-flex min-h-11 items-center justify-center rounded-full border-2 border-tinta px-5 font-semibold";
@@ -43,6 +55,7 @@ export default function Detalle({ c, hoy }: { c: Cliente; hoy: string }) {
       <p className="mt-1 text-[15px] text-tinta-suave">
         {NOMBRE_ORIGEN[c.origen]}
         {c.fechas.solicitud && `, ${fechaRelativa(c.fechas.solicitud, hoy)}`}
+        {c.referidoPor && <QuienRecomendo id={c.referidoPor} />}
       </p>
 
       <dl className="mt-6 grid grid-cols-2 gap-x-4 border-y-2 border-tinta py-4 text-[15px] sm:grid-cols-4">
@@ -69,6 +82,9 @@ export default function Detalle({ c, hoy }: { c: Cliente; hoy: string }) {
       />
 
       {c.etapa !== "perdido" && <EnlaceSeguimiento c={c} nombre={nombre} />}
+
+      {c.etapa === "generando" && <PrimerRecibo c={c} hoy={hoy} />}
+      <Recomendaciones c={c} nombre={nombre} />
 
       {(c.etapa === "cfe" || c.etapa === "generando") && <TramiteCfe c={c} hoy={hoy} />}
 
@@ -102,6 +118,8 @@ function SiguientePaso({
   recuperacion: number | null;
 }) {
   const id = useId();
+  const datos = usePanel();
+  const bono = datos ? recomendados(datos, c.id).filter((r) => r.firmo).length * BONO_RECOMENDACION : 0;
   const [diaInstalacion, setDiaInstalacion] = useState(c.fechas.instalacion ?? sumarDias(hoy, 7));
   const f = c.fechas;
 
@@ -210,12 +228,36 @@ function SiguientePaso({
           .join(", ") || "ya ingresamos la solicitud"
       }. Te aviso en cuanto cambien el medidor.${firma()}`;
       break;
-    case "generando":
-      titulo = f.medidor ? `Generando desde ${fechaRelativa(f.medidor, hoy)}` : "Generando";
-      texto = "Pide una recomendación cuando le llegue el primer recibo con paneles.";
-      etiquetaMensaje = "Pedir una recomendación";
-      mensaje = `Hola ${nombre}, ¿cómo te llegó el recibo con los paneles? Si conoces a alguien que pague mucho de luz, con gusto le hacemos su visita técnica sin costo.${firma()}`;
+    case "generando": {
+      const limpieza = proximaLimpieza(c);
+      const faltan = limpieza ? diasEntre(hoy, limpieza) : null;
+      if (limpieza && faltan !== null && faltan <= 14) {
+        const costo = costoLimpieza(c.paneles);
+        const bonificada = bono >= costo;
+        titulo =
+          faltan < 0 ? `Limpieza atrasada ${-faltan} días` : `Limpieza ${fechaRelativa(limpieza, hoy)}`;
+        texto =
+          "Cada seis meses. Con el polvo de Hermosillo los paneles sucios generan menos, y de paso se revisa el inversor." +
+          (bonificada ? " Esta va sin costo: tiene bono por recomendar." : "");
+        etiquetaMensaje = "Ofrecer la limpieza";
+        mensaje = `Hola ${nombre}, ya van seis meses desde la última limpieza de tus paneles. Te ofrecemos el lavado y la revisión del inversor ${
+          bonificada ? "sin costo, por tu recomendación" : `por ${pesos(costo)}`
+        }. ¿Qué día te queda bien?${firma()}`;
+        accion = (
+          <button type="button" onClick={() => marcarLimpieza(c.id)} className={`${boton} bg-tinta text-sol`}>
+            Limpieza hecha
+          </button>
+        );
+      } else {
+        titulo = f.medidor ? `Generando desde ${fechaRelativa(f.medidor, hoy)}` : "Generando";
+        texto = c.primerRecibo
+          ? `Ya le llegó su primer recibo con paneles. Siguiente limpieza ${limpieza ? `el ${fechaLarga(limpieza)}` : "en seis meses"}.`
+          : "Pide una recomendación cuando le llegue el primer recibo con paneles.";
+        etiquetaMensaje = "Pedir una recomendación";
+        mensaje = `Hola ${nombre}, ¿cómo te llegó el recibo con los paneles? Si conoces a alguien que pague mucho de luz, pásale este enlace: ${enlaceRecomendacion(c.id)} Le hacemos su visita sin costo y, si instala, te bonificamos ${pesos(BONO_RECOMENDACION)} en tu mantenimiento.${firma()}`;
+      }
       break;
+    }
     case "perdido":
       titulo = "No siguió";
       texto = c.motivo ?? "Sin motivo anotado.";
@@ -243,6 +285,157 @@ function SiguientePaso({
         </a>
       </div>
     </section>
+  );
+}
+
+/** Lo que cuesta lavar los paneles y revisar el inversor. */
+const costoLimpieza = (paneles: number) => Math.max(900, paneles * 60);
+
+/** El enlace del sitio que el cliente le pasa a quien recomienda. */
+const enlaceRecomendacion = (id: string) =>
+  typeof window === "undefined" ? `/?r=${id}` : `${window.location.origin}/?r=${id}`;
+
+function QuienRecomendo({ id }: { id: string }) {
+  const datos = usePanel();
+  const r = datos?.clientes.find((x) => x.id === id);
+  if (!r) return null;
+  return (
+    <>
+      {". Lo recomendó "}
+      <a href={`#${r.id}`} className="font-semibold text-tinta underline underline-offset-4">
+        {r.nombre}
+      </a>
+    </>
+  );
+}
+
+/** A quién ha recomendado y cuánto bono lleva: lo que se le cumple a quien recomienda. */
+function Recomendaciones({ c, nombre }: { c: Cliente; nombre: string }) {
+  const datos = usePanel();
+  if (!datos) return null;
+  const lista = recomendados(datos, c.id);
+  if (!lista.length) return null;
+  const firmaron = lista.filter((r) => r.firmo);
+  const bono = firmaron.length * BONO_RECOMENDACION;
+  const mensaje = firmaron.length
+    ? `Hola ${nombre}, gracias por recomendarnos: ${firmaron.map((r) => primerNombre(r.c.nombre)).join(" y ")} ya ${firmaron.length === 1 ? "firmó" : "firmaron"}. Tienes ${pesos(bono)} para tu siguiente mantenimiento.${firma()}`
+    : `Hola ${nombre}, gracias por recomendarnos con ${lista.map((r) => primerNombre(r.c.nombre)).join(" y ")}. Te avisamos en cuanto firmen; si instalan, te bonificamos ${pesos(BONO_RECOMENDACION)} por cada uno.${firma()}`;
+  return (
+    <section className="mt-4 rounded-md bg-white p-5">
+      <h3 className="font-semibold">
+        Recomendó a {lista.length} {lista.length === 1 ? "persona" : "personas"}
+      </h3>
+      <ul className="mt-2 text-[15px]">
+        {lista.map((r) => (
+          <li
+            key={r.c.id}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-caliche-oscuro py-2"
+          >
+            <a href={`#${r.c.id}`} className="font-semibold underline underline-offset-4">
+              {r.c.nombre}
+            </a>
+            <EtiquetaEtapa etapa={r.c.etapa} />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[15px] text-tinta-suave">
+        {bono
+          ? `Lleva ${pesos(bono)} de bono para su mantenimiento.`
+          : `Gana ${pesos(BONO_RECOMENDACION)} de bono cuando alguno firme.`}
+      </p>
+      <a
+        href={whatsappA(c.telefono, mensaje)}
+        target="_blank"
+        rel="noopener"
+        className={`${boton} mt-3 hover:bg-sol-claro`}
+      >
+        {bono ? "Avisarle de su bono" : "Darle las gracias"} por WhatsApp
+      </a>
+    </section>
+  );
+}
+
+/** El primer recibo con paneles, contra lo que se le prometió en la propuesta. */
+function PrimerRecibo({ c, hoy }: { c: Cliente; hoy: string }) {
+  const id = useId();
+  const [monto, setMonto] = useState("");
+  const [error, setError] = useState(false);
+  const sim = simular(c.pago, c.tarifa, c.paneles);
+
+  if (c.primerRecibo) {
+    const b = bimestreDelRecibo(c.primerRecibo.dia);
+    const estimado = sim.bimestres[b].despues;
+    const sinPaneles = sim.bimestres[b].antes;
+    return (
+      <section className="mt-4 rounded-md bg-white p-5">
+        <h3 className="font-semibold">Primer recibo con paneles ({BIMESTRES[b]})</h3>
+        <dl className="mt-2 grid grid-cols-3 gap-3 text-[15px]">
+          <div>
+            <dt className="text-tinta-suave">Llegó de</dt>
+            <dd className="cifras font-letrero text-2xl font-bold text-verde">
+              {pesos(c.primerRecibo.monto)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-tinta-suave">Estimábamos</dt>
+            <dd className="cifras font-letrero text-2xl font-bold">{pesosRedondos(estimado)}</dd>
+          </div>
+          <div>
+            <dt className="text-tinta-suave">Sin paneles</dt>
+            <dd className="cifras font-letrero text-2xl font-bold">{pesosRedondos(sinPaneles)}</dd>
+          </div>
+        </dl>
+        <p className="mt-2 text-[14px] text-tinta-suave">
+          Le llegó {fechaRelativa(c.primerRecibo.dia, hoy)}. Lo ve también en su página de seguimiento.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <form
+      noValidate
+      className="mt-4 rounded-md bg-white p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const n = Number(monto.replace(/\D/g, ""));
+        if (!n || n > 200000) return setError(true);
+        registrarRecibo(c.id, hoy, n);
+      }}
+    >
+      <h3 className="font-semibold">¿Ya le llegó su primer recibo con paneles?</h3>
+      <p className="mt-1 text-[15px] text-tinta-suave">
+        Anótalo: se compara con lo que se estimó y lo ve en su página de seguimiento.
+      </p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor={`${id}-monto`} className="block text-[15px] font-semibold">
+            Total del recibo
+          </label>
+          <input
+            id={`${id}-monto`}
+            inputMode="numeric"
+            value={monto}
+            onChange={(e) => {
+              setMonto(e.target.value);
+              setError(false);
+            }}
+            aria-invalid={error}
+            aria-describedby={error ? `${id}-e` : undefined}
+            placeholder="$"
+            className="cifras mt-1 min-h-11 w-36 rounded-md border-2 border-tinta bg-white px-3 aria-[invalid=true]:border-rojo"
+          />
+        </div>
+        <button type="submit" className={`${boton} bg-tinta text-sol`}>
+          Guardar recibo
+        </button>
+      </div>
+      {error && (
+        <p id={`${id}-e`} className="mt-2 text-[15px] text-rojo">
+          Escribe el total del recibo en pesos.
+        </p>
+      )}
+    </form>
   );
 }
 

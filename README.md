@@ -135,6 +135,19 @@ llegan solas, con el recibo, la tarifa y los paneles que eligió cada cliente.
   medidor?", se contesta sola. Con el medidor puesto, la página cuenta lo que
   llevan sus paneles hoy (sube mientras hay sol) y lo que ya no le pagó a CFE,
   y le pide recomendar la calculadora a quien pague mucho de luz.
+- **Recomendaciones que se cumplen.** El cliente recomienda con su propio
+  enlace (`/?r=<id>`); quien llega con él ve que viene recomendado, y su visita
+  entra al panel como "Recomendación de un cliente", con el nombre de quien lo
+  mandó. La ficha de quien recomienda lleva la cuenta: a quién recomendó, en
+  qué etapa va cada uno y el bono de $2,000 por cada uno que firma, con el
+  WhatsApp para avisarle. Él ve lo mismo en su página de seguimiento.
+- **El primer recibo contra lo prometido.** Cuando llega el primer recibo con
+  paneles se anota en la ficha y se compara con lo estimado y con lo que habría
+  pagado sin paneles; el cliente lo ve en su seguimiento.
+- **Limpieza cada seis meses.** A los seis meses del medidor (o de la última
+  limpieza) aparece en "Hoy" con el WhatsApp para ofrecerla; si el cliente
+  tiene bono por recomendar, va sin costo. Es el ingreso que sigue después de
+  instalar.
 - Notas por cliente, el motivo de quien no siguió y un enlace con `#id` para
   abrir a cualquiera desde el resumen o desde el sitio.
 

@@ -7,7 +7,14 @@ import { Logo } from "@/components/Secciones";
 import { fechaCorta, fechaLarga, sumarDias, ZONA } from "@/lib/fechas";
 import { enlaceWhatsApp, negocio } from "@/lib/negocio";
 import { usePanel } from "@/lib/panel/almacen";
-import type { Cliente } from "@/lib/panel/datos";
+import {
+  bimestreDelRecibo,
+  BONO_RECOMENDACION,
+  proximaLimpieza,
+  recomendados,
+  type Cliente,
+  type DatosPanel,
+} from "@/lib/panel/datos";
 import {
   kwhDelDia,
   kwhDesde,
@@ -16,7 +23,7 @@ import {
   queSigue,
   type PasoCliente,
 } from "@/lib/panel/seguimiento";
-import { numero, PANEL, pesos, pesosRedondos, retorno, simular } from "@/lib/tarifa";
+import { BIMESTRES, numero, PANEL, pesos, pesosRedondos, retorno, simular } from "@/lib/tarifa";
 
 export default function Seguimiento({ id }: { id: string }) {
   const datos = usePanel();
@@ -29,7 +36,7 @@ export default function Seguimiento({ id }: { id: string }) {
     );
   const c = datos.clientes.find((x) => x.id === id);
   if (!c) return <NoEncontrada />;
-  return <Pagina c={c} hoy={hoy} />;
+  return <Pagina c={c} hoy={hoy} datos={datos} />;
 }
 
 function Encabezado() {
@@ -84,7 +91,7 @@ function NoEncontrada() {
   );
 }
 
-function Pagina({ c, hoy }: { c: Cliente; hoy: string }) {
+function Pagina({ c, hoy, datos }: { c: Cliente; hoy: string; datos: DatosPanel }) {
   const id = useId();
   const pasos = pasosDelCliente(c, hoy);
   const ahora = pasos.find((p) => p.estado === "ahora");
@@ -118,6 +125,7 @@ function Pagina({ c, hoy }: { c: Cliente; hoy: string }) {
             {c.etapa === "generando" && c.fechas.medidor && (
               <Generando c={c} hoy={hoy} desde={c.fechas.medidor} />
             )}
+            {c.etapa === "generando" && <ReciboYLimpieza c={c} hoy={hoy} />}
           </div>
         </section>
 
@@ -161,7 +169,7 @@ function Pagina({ c, hoy }: { c: Cliente; hoy: string }) {
           </div>
         </section>
 
-        <Acciones c={c} />
+        <Acciones c={c} datos={datos} />
       </main>
     </>
   );
@@ -342,14 +350,59 @@ function useCuenta(valor: number, decimales = 0): number {
   return Math.round(valor * (1 - (1 - x) ** 3) * f) / f;
 }
 
-function Acciones({ c }: { c: Cliente }) {
+/** El primer recibo con paneles y la siguiente limpieza. */
+function ReciboYLimpieza({ c, hoy }: { c: Cliente; hoy: string }) {
+  const limpieza = proximaLimpieza(c);
+  const sim = simular(c.pago, c.tarifa, c.paneles);
+  const r = c.primerRecibo;
+  const b = r ? bimestreDelRecibo(r.dia) : 0;
+  return (
+    <dl className="mt-8 grid gap-6 border-t-2 border-tinta pt-6 sm:grid-cols-2">
+      <div>
+        <dt className="text-[15px]">
+          {r ? `Tu primer recibo con paneles (${BIMESTRES[b]})` : "Tu primer recibo con paneles"}
+        </dt>
+        <dd className="mt-1 text-[15px] leading-relaxed">
+          {r ? (
+            <>
+              <span className="cifras font-letrero text-4xl font-black text-verde">{pesos(r.monto)}</span>
+              <span className="block text-tinta-suave">
+                Sin paneles habría sido de unos {pesosRedondos(sim.bimestres[b].antes)}.
+              </span>
+            </>
+          ) : (
+            "Llega al cerrar el bimestre. Cuando lo tengas, mándanos una foto y lo comparamos con lo que estimamos."
+          )}
+        </dd>
+      </div>
+      {limpieza && (
+        <div>
+          <dt className="text-[15px]">Siguiente limpieza</dt>
+          <dd className="mt-1 text-[15px] leading-relaxed">
+            <span className="font-letrero text-4xl font-black first-letter:uppercase">
+              {limpieza < hoy ? "Ya toca" : fechaCorta(limpieza)}
+            </span>
+            <span className="block text-tinta-suave">
+              Cada seis meses lavamos los paneles y revisamos el inversor; te escribimos antes.
+            </span>
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+function Acciones({ c, datos }: { c: Cliente; datos: DatosPanel }) {
   const id = useId();
   const nombre = primerNombre(c.nombre);
   const duda = enlaceWhatsApp(`Hola, soy ${c.nombre}, de la instalación en ${c.colonia}. Tengo una duda: `);
+  const enlace = `${window.location.origin}/?r=${c.id}`;
   const recomendar =
     `Yo puse paneles con ${negocio.nombre} y mi recibo de luz bajó a casi nada. ` +
-    `Con lo que pagas de luz te dicen cuántos necesitas y en cuánto se pagan: ${negocio.urlSitio}`;
+    `Escribe lo que pagas de luz y te dicen cuántos necesitas y en cuánto se pagan: ${enlace}`;
   const recomienda = c.etapa === "cfe" || c.etapa === "generando";
+  const lista = recomendados(datos, c.id);
+  const firmaron = lista.filter((r) => r.firmo).length;
 
   return (
     <section aria-labelledby={`${id}-t`} className="bg-tinta text-caliche">
@@ -376,9 +429,17 @@ function Acciones({ c }: { c: Cliente }) {
               ¿Alguien que conozcas paga mucho de luz?
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed">
-              Pásale nuestra calculadora. Si instala con nosotros, te bonificamos {pesos(2000)} en tu primer
+              Pásale tu enlace. Si instala con nosotros, te bonificamos {pesos(BONO_RECOMENDACION)} en tu
               mantenimiento.
             </p>
+            {lista.length > 0 && (
+              <p className="mt-3 rounded-md border border-sol/50 px-4 py-3 text-[15px] leading-relaxed">
+                Llevas {lista.length} {lista.length === 1 ? "recomendación" : "recomendaciones"}
+                {firmaron
+                  ? `: ${firmaron} ya ${firmaron === 1 ? "firmó" : "firmaron"} y tienes ${pesos(firmaron * BONO_RECOMENDACION)} de bono.`
+                  : ". Te avisamos en cuanto firmen."}
+              </p>
+            )}
             <a
               href={`https://wa.me/?text=${encodeURIComponent(recomendar)}`}
               target="_blank"

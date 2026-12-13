@@ -42,8 +42,9 @@ function conSolicitudes(datos: DatosPanel): DatosPanel {
       nombre: s.nombre,
       telefono: s.telefono,
       colonia: s.colonia,
-      origen: "calculadora",
-      etapa: "visita",
+      origen: s.referido ? ("referido" as const) : ("calculadora" as const),
+      ...(s.referido && { referidoPor: s.referido }),
+      etapa: "visita" as const,
       pago: s.pago,
       tarifa: s.tarifa,
       paneles: s.paneles,
@@ -54,7 +55,9 @@ function conSolicitudes(datos: DatosPanel): DatosPanel {
         {
           id: `${s.id}n0`,
           dia: hoyEnHermosillo(),
-          texto: `Agendó desde la calculadora del sitio para el ${fechaLarga(s.dia)} en la ${s.turno}.`,
+          texto:
+            `Agendó desde la calculadora del sitio para el ${fechaLarga(s.dia)} en la ${s.turno}.` +
+            (s.referido ? " Llegó con el enlace de recomendación de un cliente." : ""),
           sistema: true,
         },
       ],
@@ -176,6 +179,24 @@ export function programarInstalacion(id: string, dia: string) {
 
 export function agregarNota(id: string, texto: string) {
   cambiarCliente(id, (c) => ({ ...c, notas: [nota(texto), ...c.notas] }));
+}
+
+/** El primer recibo de CFE que le llegó con paneles. */
+export function registrarRecibo(id: string, dia: string, monto: number) {
+  cambiarCliente(id, (c) => ({
+    ...c,
+    primerRecibo: { dia, monto },
+    notas: [nota(`Primer recibo con paneles: $${monto.toLocaleString("es-MX")}.`, true), ...c.notas],
+  }));
+}
+
+export function marcarLimpieza(id: string) {
+  const hoy = hoyEnHermosillo();
+  cambiarCliente(id, (c) => ({
+    ...c,
+    ultimaLimpieza: hoy,
+    notas: [nota("Limpieza de paneles hecha.", true), ...c.notas],
+  }));
 }
 
 export function reiniciarDemo() {

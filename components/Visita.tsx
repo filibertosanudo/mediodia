@@ -1,11 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { useCalculo } from "@/components/Calculo";
 import { diaDeLaSemana, fechaLarga, hoyEnHermosillo, semanaCorta, sumarDias } from "@/lib/fechas";
 import { COLONIAS, enlaceWhatsApp } from "@/lib/negocio";
-import { guardarSolicitud, type Solicitud, type Turno } from "@/lib/solicitudes";
+import {
+  guardarRecomendacionDeLaUrl,
+  guardarSolicitud,
+  leerRecomendacion,
+  olvidarRecomendacion,
+  type Solicitud,
+  type Turno,
+} from "@/lib/solicitudes";
 import { pesos } from "@/lib/tarifa";
 
 /** "6621234567" → "662 123 4567" */
@@ -22,6 +29,7 @@ function proximosDias(hoy: string): string[] {
 
 const nada = () => () => {};
 const useHoy = () => useSyncExternalStore(nada, hoyEnHermosillo, () => null);
+const conRecomendacion = () => Boolean(leerRecomendacion());
 
 const campo =
   "mt-1.5 block min-h-12 w-full rounded-md border-2 border-white/40 bg-white px-3 text-tinta aria-[invalid=true]:border-rojo";
@@ -39,6 +47,10 @@ export default function Visita() {
   const [turno, setTurno] = useState<Turno>("mañana");
   const [intentado, setIntentado] = useState(false);
   const [enviada, setEnviada] = useState<Solicitud | null>(null);
+
+  // Quien llega con el enlace de un cliente lo trae guardado hasta que agenda.
+  useEffect(guardarRecomendacionDeLaUrl, []);
+  const recomendado = useSyncExternalStore(nada, conRecomendacion, () => false);
 
   const dia = diaElegido ?? dias[0] ?? null;
   const digitos = telefono.replace(/\D/g, "");
@@ -61,14 +73,17 @@ export default function Visita() {
       tarifa,
       paneles,
       precio: ret.precio,
+      ...(leerRecomendacion() && { referido: leerRecomendacion()! }),
     });
+    olvidarRecomendacion();
     const mensaje =
       `Hola, soy ${s.nombre}. Quiero agendar la visita técnica para paneles solares en ${colonia}, ` +
       `el ${fechaLarga(dia)} en la ${turno}. ` +
       `Mi recibo de julio y agosto fue de ${pesos(pago)} (tarifa ${tarifa}); ` +
       (movidos
         ? `en la calculadora elegí ${paneles} paneles por ${pesos(ret.precio)} (me recomendaba ${recomendados}).`
-        : `la calculadora me recomendó ${paneles} paneles por ${pesos(ret.precio)}.`);
+        : `la calculadora me recomendó ${paneles} paneles por ${pesos(ret.precio)}.`) +
+      (s.referido ? " Me recomendó uno de sus clientes." : "");
     window.open(enlaceWhatsApp(mensaje), "_blank", "noopener");
     setEnviada(s);
   };
@@ -84,6 +99,12 @@ export default function Visita() {
             Un técnico revisa tu losa, tu tablero y tus últimos recibos, y en 48 horas te mandamos la
             propuesta por escrito con el precio final. Es gratis y dura unos 40 minutos.
           </p>
+          {recomendado && !enviada && (
+            <p className="mt-5 max-w-md rounded-md border-2 border-sol px-4 py-3 text-[15px] leading-relaxed">
+              <strong className="text-sol">Te recomendó uno de nuestros clientes.</strong> Al agendar, tu
+              visita llega con su nombre y le damos prioridad.
+            </p>
+          )}
           <dl className="mt-8 max-w-md border-t border-white/25 text-[15px]">
             <div className="flex justify-between gap-4 border-b border-white/25 py-3">
               <dt className="text-white/75">Tu recibo de julio y agosto</dt>

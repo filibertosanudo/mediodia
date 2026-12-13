@@ -1,6 +1,6 @@
 import { diasEntre, sumarDias } from "@/lib/fechas";
 import type { Turno } from "@/lib/solicitudes";
-import { precioSistema, type Tarifa } from "@/lib/tarifa";
+import { precioSistema, simular, type Tarifa } from "@/lib/tarifa";
 
 /**
  * Los clientes del instalador, de la visita técnica a que los paneles generan.
@@ -80,6 +80,12 @@ export type Cliente = {
   notas: Nota[];
   /** Lo pidió quien prueba la demo desde el sitio: sus fechas no se recorren. */
   propio?: boolean;
+  /** El cliente que lo recomendó, si llegó por una recomendación. */
+  referidoPor?: string;
+  /** El primer recibo de CFE con paneles: el día que llegó y lo que cobró. */
+  primerRecibo?: { dia: string; monto: number };
+  /** La última vez que se limpiaron los paneles. */
+  ultimaLimpieza?: string;
 };
 
 export type DatosPanel = {
@@ -89,10 +95,13 @@ export type DatosPanel = {
   clientes: Cliente[];
 };
 
-type Semilla = Omit<Cliente, "precio" | "fechas" | "notas"> & {
+type Semilla = Omit<Cliente, "precio" | "fechas" | "notas" | "primerRecibo" | "ultimaLimpieza"> & {
   /** Días respecto a hoy. */
   fechas: Partial<Record<Hito, number>>;
   notas?: [number, string][];
+  /** [días respecto a hoy, qué tanto del estimado cobró CFE: 1.1 es 10 % más] */
+  primerRecibo?: [number, number];
+  ultimaLimpieza?: number;
 };
 
 // Los teléfonos de muestra empiezan con 662 000: no existen.
@@ -156,7 +165,8 @@ const SEMILLAS: Semilla[] = [
     nombre: "Jesús Leyva",
     telefono: "6620000105",
     colonia: "Real del Arco",
-    origen: "facebook",
+    origen: "referido",
+    referidoPor: "c11",
     etapa: "propuesta",
     pago: 5400,
     tarifa: "1F",
@@ -246,6 +256,7 @@ const SEMILLAS: Semilla[] = [
     telefono: "6620000111",
     colonia: "Puerta Real",
     origen: "referido",
+    referidoPor: "c12",
     etapa: "generando",
     pago: 8900,
     tarifa: "1F",
@@ -283,6 +294,31 @@ const SEMILLAS: Semilla[] = [
       medidor: -98,
     },
     turnoVisita: "tarde",
+    primerRecibo: [-40, 1.2],
+    notas: [[-40, "Le llegó el primer recibo con paneles. Muy contento; dijo que nos recomendaría."]],
+  },
+  {
+    id: "c14",
+    nombre: "Martha Duarte",
+    telefono: "6620000114",
+    colonia: "Los Lagos",
+    origen: "calculadora",
+    etapa: "generando",
+    pago: 6400,
+    tarifa: "1F",
+    paneles: 12,
+    fechas: {
+      solicitud: -250,
+      visita: -247,
+      propuesta: -245,
+      firma: -236,
+      instalacion: -222,
+      ingresoCfe: -221,
+      inspeccion: -205,
+      medidor: -180,
+    },
+    turnoVisita: "mañana",
+    primerRecibo: [-120, 0.9],
   },
   {
     id: "c13",
@@ -300,12 +336,22 @@ const SEMILLAS: Semilla[] = [
   },
 ];
 
+/** Un recibo de muestra cerca de lo estimado, para que la comparación sea creíble. */
+function reciboDeMuestra(s: Pick<Cliente, "pago" | "tarifa" | "paneles">, dia: string, factor: number) {
+  const estimado = simular(s.pago, s.tarifa, s.paneles).bimestres[bimestreDelRecibo(dia)].despues;
+  return { dia, monto: Math.round(estimado * factor) };
+}
+
 export function sembrar(hoy: string): DatosPanel {
   return {
     version: 1,
     dia: hoy,
-    clientes: SEMILLAS.map((s) => ({
+    clientes: SEMILLAS.map(({ primerRecibo, ultimaLimpieza, ...s }) => ({
       ...s,
+      ...(primerRecibo && {
+        primerRecibo: reciboDeMuestra(s, sumarDias(hoy, primerRecibo[0]), primerRecibo[1]),
+      }),
+      ...(ultimaLimpieza !== undefined && { ultimaLimpieza: sumarDias(hoy, ultimaLimpieza) }),
       precio: precioSistema(s.paneles),
       fechas: Object.fromEntries(Object.entries(s.fechas).map(([h, d]) => [h, sumarDias(hoy, d)])),
       notas: (s.notas ?? []).map(([d, texto], i) => ({ id: `${s.id}n${i}`, dia: sumarDias(hoy, d), texto })),
@@ -331,6 +377,8 @@ export function recorrer(datos: DatosPanel, hoy: string): DatosPanel {
             ...c,
             fechas: Object.fromEntries(Object.entries(c.fechas).map(([h, d]) => [h, mover(d!)])),
             notas: c.notas.map((x) => ({ ...x, dia: mover(x.dia) })),
+            ...(c.primerRecibo && { primerRecibo: { ...c.primerRecibo, dia: mover(c.primerRecibo.dia) } }),
+            ...(c.ultimaLimpieza && { ultimaLimpieza: mover(c.ultimaLimpieza) }),
           },
     ),
   };
@@ -391,7 +439,43 @@ export function pendiente(c: Cliente, hoy: string): { texto: string; dia: string
         urgente: e.dias > DIAS_CFE_NORMAL,
       };
     }
+    case "generando": {
+      const l = proximaLimpieza(c);
+      if (!l) return null;
+      const falta = diasEntre(hoy, l);
+      return {
+        texto: falta < 0 ? "Limpieza de paneles atrasada" : "Limpieza de paneles",
+        dia: l,
+        urgente: falta < 0,
+      };
+    }
     default:
       return null;
   }
 }
+
+/** Cada cuántos días conviene limpiar los paneles en Hermosillo, por el polvo. */
+export const DIAS_LIMPIEZA = 180;
+
+/** Cuándo toca la siguiente limpieza: seis meses después de la última, o del medidor. */
+export function proximaLimpieza(c: Cliente): string | null {
+  const desde = c.ultimaLimpieza ?? c.fechas.medidor;
+  return desde ? sumarDias(desde, DIAS_LIMPIEZA) : null;
+}
+
+/** El bimestre que cobra un recibo que llega ese día: el que acaba de cerrar (0 es ene–feb). */
+export function bimestreDelRecibo(dia: string): number {
+  const mes = Number(dia.slice(5, 7)) - 1;
+  return Math.floor(((mes - 1 + 12) % 12) / 2);
+}
+
+/** Los clientes que recomendó, con el bono ganado por cada uno que firmó. */
+export function recomendados(datos: DatosPanel, id: string): { c: Cliente; firmo: boolean }[] {
+  const firmaron: Etapa[] = ["firmado", "instalacion", "cfe", "generando"];
+  return datos.clientes
+    .filter((x) => x.referidoPor === id)
+    .map((x) => ({ c: x, firmo: firmaron.includes(x.etapa) }));
+}
+
+/** Lo que se le bonifica a quien recomienda, por cada recomendado que firma. */
+export const BONO_RECOMENDACION = 2000;

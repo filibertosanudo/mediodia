@@ -22,6 +22,8 @@ export type Solicitud = {
   tarifa: Tarifa;
   paneles: number;
   precio: number;
+  /** El cliente que lo recomendó, si llegó con su enlace. */
+  referido?: string;
 };
 
 export const CLAVE = "mediodia-solicitudes";
@@ -47,4 +49,35 @@ export function guardarSolicitud(s: Omit<Solicitud, "id" | "creada">): Solicitud
     // Sin almacenamiento (modo privado estricto): el WhatsApp se abre igual.
   }
   return nueva;
+}
+
+/**
+ * Quien llega con el enlace de un cliente (?r=c11) trae su recomendación
+ * guardada hasta que agenda, aunque recargue o vuelva otro día.
+ */
+const CLAVE_RECOMENDACION = "mediodia-recomendacion";
+
+export function guardarRecomendacionDeLaUrl() {
+  try {
+    const r = new URLSearchParams(window.location.search).get("r");
+    if (r && /^[a-z0-9]{2,20}$/i.test(r)) localStorage.setItem(CLAVE_RECOMENDACION, r);
+  } catch {
+    // Sin almacenamiento: la visita llega igual, sin la recomendación.
+  }
+}
+
+export function leerRecomendacion(): string | null {
+  try {
+    return localStorage.getItem(CLAVE_RECOMENDACION);
+  } catch {
+    return null;
+  }
+}
+
+export function olvidarRecomendacion() {
+  try {
+    localStorage.setItem(CLAVE_RECOMENDACION, "");
+  } catch {
+    // Nada que olvidar.
+  }
 }

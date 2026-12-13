@@ -91,7 +91,9 @@ export function queSigue(c: Cliente, hoy: string): string {
         : `CFE suele tardar unas dos semanas entre un paso y el siguiente; este lleva ${lleva}. Si pasa de ${DIAS_CFE_NORMAL}, nosotros les llamamos.`;
     }
     case "generando":
-      return "Tu primer recibo con paneles llega al cerrar el bimestre, ya con lo que generaste descontado.";
+      return c.primerRecibo
+        ? "Todo en orden. Te escribimos antes de la siguiente limpieza."
+        : "Tu primer recibo con paneles llega al cerrar el bimestre, ya con lo que generaste descontado.";
     case "perdido":
       return "Tu propuesta sigue guardada. Si quieres retomarla, escríbenos y la ponemos al día.";
   }
