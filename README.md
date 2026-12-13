@@ -56,6 +56,10 @@ mensaje de WhatsApp para agendar la visita técnica.
 - **Lo que ahorras contra lo que pagaste.** Gráfica de 25 años con el punto en
   que el ahorro alcanza el precio, con tooltip por año y una tabla para quien
   no ve la gráfica.
+- **Mándaselo a quien decide contigo.** En una casa casi nunca decide una sola
+  persona: un botón manda el cálculo por WhatsApp con un enlace
+  (`/?recibo=8400&tarifa=1F&paneles=14`) que abre la página con el mismo
+  recibo y los mismos paneles.
 - **A meses.** Mensualidad a 12–60 meses contra lo que se deja de pagar de luz,
   con la diferencia explicada sin maquillar.
 - **Así quedarían en tu techo.** La losa vista desde arriba con los paneles
@@ -64,6 +68,9 @@ mensaje de WhatsApp para agendar la visita técnica.
   sombra en invierno. Se cambian las medidas, hacia dónde mira la fachada, la
   esquina del tinaco (tocándola en el dibujo) y la época y hora, y las sombras
   se mueven con la trayectoria real del sol en Hermosillo.
+- **Siempre a un toque de agendar.** En el celular, al dejar atrás la
+  calculadora queda abajo una barra con los paneles, el precio y el botón para
+  agendar; se esconde al llegar al formulario.
 - **Agenda tu visita técnica.** Nombre, WhatsApp, colonia, día y turno. Abre
   WhatsApp con el mensaje escrito: el recibo, la tarifa, los paneles (y si los
   eligió la persona o eran los recomendados) y el precio. La visita llega al

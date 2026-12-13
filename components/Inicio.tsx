@@ -29,7 +29,7 @@ export default function Inicio() {
   const regresaA1F = tarifa === "DAC" && sim.tarifaDespues === "1F";
 
   return (
-    <section aria-labelledby={`${id}-pregunta`} className="bg-sol">
+    <section id="inicio" aria-labelledby={`${id}-pregunta`} className="bg-sol">
       <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-12 px-5 pt-10 pb-16 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:pt-16 lg:pb-24">
         <div>
           <h1

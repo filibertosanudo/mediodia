@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { useCalculo } from "@/components/Calculo";
+import { enlaceDelCalculo, useCalculo } from "@/components/Calculo";
 import { aniosYMeses } from "@/components/Inicio";
 import {
   mensualidad,
@@ -34,11 +34,14 @@ export default function Propuesta() {
 
         <div className="mt-10 grid gap-x-12 gap-y-6 lg:grid-cols-[1fr_1.1fr]">
           <div>
-            <label htmlFor={`${id}-paneles`} className="flex items-baseline justify-between gap-4">
-              <span className="font-letrero text-[2.6rem] leading-none font-bold">
+            <label
+              htmlFor={`${id}-paneles`}
+              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
+            >
+              <span className="font-letrero text-[2.6rem] leading-none font-bold whitespace-nowrap">
                 <span className="cifras">{paneles}</span> {paneles === 1 ? "panel" : "paneles"}
               </span>
-              <span className="text-right text-[15px] text-tinta-suave">
+              <span className="text-[15px] text-tinta-suave">
                 {kwp.toFixed(2)} kWp, {Math.round(cubre * 100)} % de lo que gastas
               </span>
             </label>
@@ -90,6 +93,7 @@ export default function Propuesta() {
               toneladas de CO₂, lo que emiten unos {Math.max(1, Math.round(ret.co2Anual / 2.1))} autos en un
               año.
             </p>
+            <Compartir />
             <Financiamiento />
           </div>
 
@@ -319,6 +323,57 @@ function Financiamiento() {
           ? "La mensualidad es menor que lo que ahorras: desde el primer mes te sobra dinero."
           : `Mientras pagas el crédito pones unos ${pesosRedondos(pago - ahorroMes)} al mes de tu bolsa; al terminar, los ${pesosRedondos(ahorroMes)} se quedan contigo.`}
       </p>
+    </div>
+  );
+}
+
+/** En una casa casi nunca decide una sola persona: el cálculo se manda tal cual. */
+function Compartir() {
+  const calculo = useCalculo();
+  const [copiado, setCopiado] = useState(false);
+  const { paneles, ret, pago } = calculo;
+
+  const mensaje = () =>
+    `Mira: con nuestro recibo de ${pesos(pago)} de julio y agosto, ${paneles} paneles solares costarían ` +
+    `${pesos(ret.precio)} instalados` +
+    (ret.recuperacion !== null ? ` y se pagarían solos en ${aniosYMeses(ret.recuperacion)}` : "") +
+    `. Aquí está el cálculo: ${enlaceDelCalculo(calculo)}`;
+
+  return (
+    <div className="mt-8 rounded-md border-2 border-tinta bg-white p-5">
+      <p className="font-letrero text-2xl leading-tight font-bold">¿Lo decides con alguien más?</p>
+      <p className="mt-1 text-[15px] leading-relaxed text-tinta-suave">
+        Mándale este cálculo: el enlace abre esta página con tu recibo y tus paneles.
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() =>
+            window.open(`https://wa.me/?text=${encodeURIComponent(mensaje())}`, "_blank", "noopener")
+          }
+          className="inline-flex min-h-11 items-center rounded-full bg-tinta px-5 font-semibold text-sol hover:bg-celda"
+        >
+          Mandar por WhatsApp
+        </button>
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(enlaceDelCalculo(calculo));
+              setCopiado(true);
+              setTimeout(() => setCopiado(false), 2500);
+            } catch {
+              // Sin permiso para el portapapeles: queda el botón de WhatsApp.
+            }
+          }}
+          className="inline-flex min-h-11 items-center rounded-full border-2 border-tinta px-5 font-semibold hover:bg-caliche"
+        >
+          Copiar el enlace
+        </button>
+        <span role="status" className="text-[15px] font-semibold text-verde">
+          {copiado ? "Enlace copiado" : ""}
+        </span>
+      </div>
     </div>
   );
 }

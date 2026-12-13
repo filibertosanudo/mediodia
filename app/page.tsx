@@ -1,3 +1,4 @@
+import BarraVisita from "@/components/BarraVisita";
 import { ProveedorCalculo } from "@/components/Calculo";
 import Inicio from "@/components/Inicio";
 import Propuesta from "@/components/Propuesta";
@@ -19,6 +20,7 @@ export default function Pagina() {
         <Visita />
       </main>
       <Pie />
+      <BarraVisita />
     </ProveedorCalculo>
   );
 }

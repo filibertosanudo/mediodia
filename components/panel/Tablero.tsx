@@ -9,7 +9,11 @@ import { usePanel } from "@/lib/panel/almacen";
 import { ETAPAS, ETAPAS_ABIERTAS, nombreEtapa, pendiente, type Cliente, type Etapa } from "@/lib/panel/datos";
 import { pesos } from "@/lib/tarifa";
 
-const sinAcentos = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const sinAcentos = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
 export default function Tablero() {
   const datos = usePanel();

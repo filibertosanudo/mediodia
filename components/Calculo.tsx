@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { panelesParaTodo, retorno, simular, type Retorno, type Simulacion, type Tarifa } from "@/lib/tarifa";
 
 /**
@@ -33,6 +33,20 @@ export function ProveedorCalculo({ children }: { children: React.ReactNode }) {
   const [tarifa, setTarifa] = useState<Tarifa>("1F");
   const [elegidos, setPaneles] = useState<number | null>(null);
 
+  // Un cálculo compartido llega como ?recibo=8400&tarifa=DAC&paneles=12 y se abre tal cual.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const recibo = Number(q.get("recibo"));
+    const t = q.get("tarifa");
+    const n = Number(q.get("paneles"));
+    if (!recibo && !t && !n) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- se lee la URL una sola vez, ya en el navegador */
+    if (recibo >= PAGO_MINIMO && recibo <= PAGO_MAXIMO) setPagoCrudo(Math.round(recibo));
+    if (t === "1F" || t === "DAC") setTarifa(t);
+    if (n >= 1 && n <= 200) setPaneles(Math.round(n));
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
   const valor = useMemo(() => {
     const valido = Math.min(PAGO_MAXIMO, Math.max(PAGO_MINIMO, pago || PAGO_MINIMO));
     const recomendados = panelesParaTodo(valido, tarifa);
@@ -59,6 +73,13 @@ export function ProveedorCalculo({ children }: { children: React.ReactNode }) {
   };
 
   return <Contexto value={calculo}>{children}</Contexto>;
+}
+
+/** El enlace que abre la página con este mismo cálculo. */
+export function enlaceDelCalculo(c: Pick<Calculo, "pago" | "tarifa" | "paneles" | "movidos">): string {
+  const q = new URLSearchParams({ recibo: String(c.pago), tarifa: c.tarifa });
+  if (c.movidos) q.set("paneles", String(c.paneles));
+  return `${location.origin}/?${q}#propuesta`;
 }
 
 export function useCalculo(): Calculo {
