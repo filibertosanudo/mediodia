@@ -4,6 +4,10 @@ Sitio de una empresa de paneles solares de Hermosillo. **Mediodía es un cliente
 ficticio**, igual que sus instalaciones y recibos: el sitio se hizo como pieza de
 portafolio, para enseñar lo que se le puede construir a un instalador real.
 
+**Pruébalo en https://mediodia-beta.vercel.app**: escribe lo que pagaste de luz,
+agenda una visita y mírala llegar al
+[panel del instalador](https://mediodia-beta.vercel.app/panel).
+
 Hecho por [Filiberto Sañudo](https://github.com/filibertosanudo). Es el cuarto
 sistema de la serie por giro de negocio, después de
 [Marea](https://github.com/filibertosanudo/marea-restaurant) (restaurantes),
