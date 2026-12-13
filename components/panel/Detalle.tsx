@@ -268,9 +268,7 @@ function TramiteCfe({ c, hoy }: { c: Cliente; hoy: string }) {
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[15px]">
                   <span>
                     {fechaLarga(dia)}
-                    {anterior &&
-                      diasEntre(anterior, dia) > 0 &&
-                      `, ${diasEntre(anterior, dia)} días después del paso anterior`}
+                    {anterior && diasDespues(diasEntre(anterior, dia))}
                   </span>
                   <button
                     type="button"
@@ -404,4 +402,10 @@ function Notas({ c, hoy }: { c: Cliente; hoy: string }) {
       </ul>
     </section>
   );
+}
+
+/** ", 5 días después del paso anterior", o nada si fue el mismo día. */
+function diasDespues(n: number) {
+  if (n <= 0) return null;
+  return `, ${n} ${n === 1 ? "día" : "días"} después del paso anterior`;
 }
